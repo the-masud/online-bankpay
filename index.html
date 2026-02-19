@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Pay | Lottery Winnings Transfer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #4f46e5;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white shadow-lg p-4">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl text-yellow-400 font-bold">$</span>
+                <h1 class="text-3xl font-bold">Bank Pay</h1>
+            </div>
+            <div id="admin-indicator" class="hidden px-2 py-1 bg-red-600 rounded text-[10px] font-bold animate-pulse">ADMIN</div>
+        </div>
+    </header>
+
+    <!-- Main Area -->
+    <main class="flex-grow p-4 md:p-8 pb-24">
+        <div class="max-w-4xl mx-auto bg-white p-6 md:p-10 rounded-xl shadow-lg min-h-[450px] relative">
+            
+            <!-- 1. Initial Loading View -->
+            <div id="view-loading" class="content-view flex flex-col items-center justify-center py-24">
+                <div class="loader mb-6"></div>
+                <p class="text-gray-600 font-medium text-lg">অ্যাকাউন্ট স্ট্যাটাস চেক করা হচ্ছে...</p>
+            </div>
+
+            <!-- 2. Home View -->
+            <div id="view-home" class="content-view hidden">
+                <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-3">Welcome & Balance</h2>
+                <div class="space-y-4 text-gray-700">
+                    <p class="text-xl font-bold text-red-600">
+                        আপনার অ্যাকাউন্টে মোট জমা করা হয়েছে।
+                    </p>
+                    <p class="text-lg">আপনি যেকোনো সময় এই ব্যালেন্স আপনার ব্যাংক অ্যাকাউন্টে ট্রান্সফার করতে পারেন।</p>
+                </div>
+                
+                <div class="mt-10 p-8 bg-indigo-50 rounded-2xl border-2 border-indigo-100 text-center shadow-sm">
+                    <p class="text-sm font-bold text-indigo-500 uppercase tracking-wider mb-2">আপনার বর্তমান ব্যালেন্স</p>
+                    <p id="balance-display" class="text-6xl font-black text-indigo-900">SAR 120,000</p>
+                </div>
+            </div>
+
+            <!-- 3. Transfer View -->
+            <div id="view-transfer" class="content-view hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">টাকা পাঠানোর তথ্য দিন</h2>
+                <form id="transfer-form" class="space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="ac-name" placeholder="Account Name" required class="w-full p-3 border rounded-lg bg-gray-50">
+                        <input type="text" id="bank-name" placeholder="Bank Name" required class="w-full p-3 border rounded-lg bg-gray-50">
+                        <input type="text" id="ac-number" placeholder="Account Number" required class="w-full p-3 border rounded-lg bg-gray-50">
+                        <input type="number" id="amount" placeholder="Amount (SAR)" required class="w-full p-3 border rounded-lg bg-gray-50">
+                    </div>
+
+                    <div class="p-5 bg-red-50 border border-red-200 rounded-xl space-y-4">
+                        <h3 class="font-bold text-red-700">ফি প্রদান করুন (ট্রান্সফার ফি)</h3>
+                        <p class="text-lg">ফি: <span class="font-black text-red-600">SAR 500</span></p>
+                        
+                        <div class="flex items-center space-x-2">
+                            <div class="flex-grow p-3 bg-white border rounded-lg font-mono font-bold text-indigo-700" id="bkash-num">+8801840451176</div>
+                            <button type="button" onclick="copyNum()" class="px-4 py-3 bg-green-600 text-white rounded-lg font-bold">Copy</button>
+                        </div>
+
+                        <input type="text" id="trx-id" placeholder="ট্রানজেকশন আইডি দিন" required class="w-full p-3 border rounded-lg">
+                        
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 uppercase">পেমেন্ট স্ক্রিনশট আপলোড করুন</label>
+                            <input type="file" accept="image/*" class="w-full p-2 border border-dashed border-red-300 bg-white rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 bg-indigo-600 text-white font-black text-xl rounded-xl shadow-indigo-200 shadow-lg hover:bg-indigo-700 transition-all">
+                        ট্রান্সফার সম্পন্ন করুন
+                    </button>
+                </form>
+            </div>
+
+            <!-- 4. Pending View -->
+            <div id="view-pending" class="content-view hidden text-center py-10">
+                <div class="mb-6 inline-block p-4 bg-yellow-100 rounded-full animate-bounce">
+                    <svg class="w-16 h-16 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 class="text-3xl font-black text-gray-800 mb-2">রিকোয়েস্ট পেন্ডিং</h3>
+                <p class="text-gray-600">আপনার তথ্য এডমিন ভেরিফাই করছে। অনুগ্রহ করে ১-৫ মিনিট অপেক্ষা করুন।</p>
+                <div class="mt-8 p-3 border-2 border-yellow-400 text-yellow-700 font-bold rounded-lg inline-block">STATUS: VERIFYING PAYMENT</div>
+            </div>
+
+            <!-- 5. Success View -->
+            <div id="view-success" class="content-view hidden text-center">
+                <div class="text-green-600 mb-4 scale-125">
+                    <svg class="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                </div>
+                <h3 class="text-3xl font-black text-green-700 mb-6">ট্রান্সফার সফল হয়েছে!</h3>
+                <div id="receipt" class="max-w-xs mx-auto p-6 border rounded-2xl bg-white shadow-xl text-left border-gray-100">
+                    <p class="text-center font-bold text-indigo-600 border-b mb-4 pb-2">BANK RECEIPT</p>
+                    <div class="space-y-3 text-sm font-medium">
+                        <div class="flex justify-between"><span>Bank:</span> <span id="r-bank"></span></div>
+                        <div class="flex justify-between"><span>Acc:</span> <span id="r-acc"></span></div>
+                        <div class="flex justify-between"><span>Amount:</span> <span class="text-green-600 font-bold" id="r-amount"></span></div>
+                        <div class="flex justify-between"><span>Status:</span> <span class="text-green-600">COMPLETED</span></div>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="mt-8 px-8 py-3 bg-indigo-600 text-white rounded-lg font-bold">হোমে ফিরে যান</button>
+            </div>
+
+            <!-- 6. Admin Panel -->
+            <div id="view-admin" class="content-view hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-black text-red-600">ADMIN CONTROL</h2>
+                    <button onclick="location.reload()" class="bg-gray-200 px-3 py-1 rounded text-xs">Logout</button>
+                </div>
+                <div id="admin-list" class="space-y-4">
+                    <!-- Request will show here -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Admin Login Modal -->
+    <div id="admin-modal" class="fixed inset-0 bg-black/80 hidden z-[1000] flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl w-full max-sm:w-[90%] max-w-sm">
+            <h3 class="text-xl font-bold mb-4 text-center text-gray-800">Admin Security Login</h3>
+            <input type="password" id="admin-pass" placeholder="পাসওয়ার্ড লিখুন" class="w-full p-3 border rounded-xl mb-4 text-center text-xl outline-none focus:border-indigo-600">
+            <button onclick="tryLogin()" class="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors">Login</button>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-2xl z-50">
+        <div class="max-w-md mx-auto flex h-16">
+            <button onclick="switchView('home')" class="flex-1 flex flex-col items-center justify-center text-indigo-700 transition-all hover:bg-gray-50">
+                <span class="text-xs font-bold uppercase">Home</span>
+            </button>
+            <button onclick="switchView('transfer')" class="flex-1 flex flex-col items-center justify-center text-gray-400 transition-all hover:bg-gray-50">
+                <span class="text-xs font-bold uppercase text-gray-500">Transfer</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        const KEY = 'bank_app_v2';
+        const sar = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'SAR', minimumFractionDigits: 0 });
+
+        function switchView(id) {
+            document.querySelectorAll('.content-view').forEach(v => v.classList.add('hidden'));
+            const target = document.getElementById('view-' + id);
+            if(target) target.classList.remove('hidden');
+            
+            // Update button styles
+            const navButtons = document.querySelectorAll('nav button');
+            navButtons.forEach(btn => btn.classList.replace('text-indigo-700', 'text-gray-400'));
+            const activeBtn = Array.from(navButtons).find(btn => btn.innerText.toLowerCase().includes(id));
+            if(activeBtn) activeBtn.classList.replace('text-gray-400', 'text-indigo-700');
+        }
+
+        function copyNum() {
+            const num = document.getElementById('bkash-num').innerText;
+            const el = document.createElement('textarea');
+            el.value = num;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            const btn = event.currentTarget;
+            const originalText = btn.innerText;
+            btn.innerText = 'Copied!';
+            btn.classList.replace('bg-green-600', 'bg-gray-800');
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.classList.replace('bg-gray-800', 'bg-green-600');
+            }, 2000);
+        }
+
+        // Admin Access (Ctrl + A + D)
+        let keys = {};
+        window.onkeydown = (e) => {
+            keys[e.key.toUpperCase()] = true;
+            if(keys['CONTROL'] && keys['A'] && keys['D']) {
+                e.preventDefault();
+                document.getElementById('admin-modal').classList.remove('hidden');
+            }
+        };
+        window.onkeyup = (e) => keys[e.key.toUpperCase()] = false;
+
+        function tryLogin() {
+            if(document.getElementById('admin-pass').value === '1234') {
+                document.getElementById('admin-modal').classList.add('hidden');
+                loadAdmin();
+            } else {
+                const input = document.getElementById('admin-pass');
+                input.classList.add('border-red-500', 'animate-shake');
+                setTimeout(() => input.classList.remove('border-red-500', 'animate-shake'), 1000);
+            }
+        }
+
+        function loadAdmin() {
+            switchView('admin');
+            document.getElementById('admin-indicator').classList.remove('hidden');
+            const data = JSON.parse(localStorage.getItem(KEY) || '{}');
+            const list = document.getElementById('admin-list');
+            list.innerHTML = '';
+            
+            if(data.status === 'pending') {
+                const card = document.createElement('div');
+                card.className = "p-4 border-2 border-indigo-100 rounded-xl bg-indigo-50 shadow-sm transition-all hover:shadow-md";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-bold text-gray-800">${data.name}</h4>
+                        <span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-[10px] font-bold rounded-full">PENDING</span>
+                    </div>
+                    <div class="text-xs text-gray-500 space-y-1 mb-3">
+                        <p>Bank: <span class="font-semibold text-gray-700">${data.bank}</span></p>
+                        <p>Acc: <span class="font-semibold text-gray-700">${data.acc}</span></p>
+                        <p>Amount: <span class="font-bold text-indigo-700">${sar.format(data.amount)}</span></p>
+                        <p>Trx ID: <span class="font-mono text-red-600">${data.trx}</span></p>
+                    </div>
+                    <button onclick="approve()" class="w-full py-2 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 transition-colors shadow-sm">Approve Payment</button>
+                `;
+                list.appendChild(card);
+            } else {
+                list.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 text-gray-400">
+                        <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path></svg>
+                        <p class="font-medium">কোনো নতুন রিকোয়েস্ট নেই</p>
+                    </div>
+                `;
+            }
+        }
+
+        window.approve = () => {
+            const data = JSON.parse(localStorage.getItem(KEY));
+            data.status = 'approved';
+            localStorage.setItem(KEY, JSON.stringify(data));
+            loadAdmin();
+        };
+
+        document.getElementById('transfer-form').onsubmit = (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('ac-name').value,
+                bank: document.getElementById('bank-name').value,
+                acc: document.getElementById('ac-number').value,
+                amount: document.getElementById('amount').value,
+                trx: document.getElementById('trx-id').value,
+                status: 'pending'
+            };
+            localStorage.setItem(KEY, JSON.stringify(data));
+            check();
+        };
+
+        function check() {
+            const data = JSON.parse(localStorage.getItem(KEY) || 'null');
+            if(!data) {
+                switchView('home');
+            } else if(data.status === 'pending') {
+                switchView('pending');
+            } else if(data.status === 'approved') {
+                switchView('success');
+                document.getElementById('r-bank').innerText = data.bank;
+                document.getElementById('r-acc').innerText = data.acc;
+                document.getElementById('r-amount').innerText = sar.format(data.amount);
+            }
+        }
+
+        window.onload = () => {
+            setTimeout(() => {
+                check();
+            }, 1200);
+        };
+    </script>
+</body>
+</html>
